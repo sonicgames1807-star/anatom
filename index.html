@@ -1,0 +1,49 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10181b">
+<meta name="description" content="Интерактивный учебный 3D-атлас человеческого тела. Исследуйте системы, кости, череп и мозг.">
+<title>Анатом · Пространственный 3D-атлас</title>
+<link rel="icon" href="assets/anatom.svg" type="image/svg+xml"><link rel="stylesheet" href="interface.css">
+</head><body>
+<header class="masthead">
+ <button class="wordmark" data-task="reset" aria-label="Анатом: исходный вид" title="Исходный вид"><img src="assets/anatom.svg" width="38" height="38" alt=""><span>АНАТОМ<small>ПРОСТРАНСТВЕННЫЙ АТЛАС</small></span></button>
+ <div class="searchwrap" id="searchbox"><i data-symbol="search"></i><input type="search" id="query" placeholder="Кость, орган, система…" aria-label="Поиск анатомической структуры" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="results" autocomplete="off"><kbd> / </kbd><div id="results" hidden></div></div>
+ <div class="mast-actions">
+  <button id="rewind" class="icon" data-task="undo" aria-label="Отменить" title="Отменить" data-symbol="undo" disabled></button>
+  <button id="advance" class="icon" data-task="redo" aria-label="Повторить" title="Повторить" data-symbol="redo" disabled></button>
+  <button class="icon" data-task="settings" aria-expanded="false" aria-label="Настройки" title="Настройки" data-symbol="settings"></button>
+  <a class="icon helpicon" href="sources.html" aria-label="Руководство и источники" title="Руководство и источники" data-symbol="help"></a>
+ </div>
+</header>
+<main id="workspace">
+ <aside class="rail" id="rail" aria-label="Системы и учебные разделы"></aside>
+ <section class="observatory" aria-label="3D-сцена">
+  <div id="studio"><div class="stage-grid"></div><div id="pins" hidden></div></div>
+  <div class="intro" id="stageHeading"><span id="kicker" class="eyebrow"><i></i>ОБЗОР · 01</span><h1 id="heading">Тело<br>человека</h1><p id="subtitle">Расположение структур<br>в едином пространстве</p></div>
+  <div class="scene-options">
+   <button class="icon" data-task="tags" id="tags" title="Подписи на модели" aria-label="Подписи на модели" aria-pressed="true" data-symbol="tag"></button>
+   <button class="icon" data-task="present" id="present" title="Во весь вид" aria-label="Режим презентации" data-symbol="expand"></button>
+  </div>
+  <div id="load" role="status"><span class="loader-dot"></span>Подготовка модели…</div>
+  <div class="hud" id="hud"><div class="bearing"><i data-symbol="orbit"></i><span id="bearing">СЛЕВА / СПЕРЕДИ</span></div><span id="render-mode"></span></div>
+  <div class="camera-ui">
+   <button data-task="cameraMenu" aria-label="Ракурс камеры" title="Ракурс камеры"><i data-symbol="box"></i><span id="cameraName">Спереди слева</span><i data-symbol="down" data-size="14"></i></button>
+   <button data-task="areaMenu" aria-label="Область тела" title="Область тела"><i data-symbol="figure"></i><span id="areaName">Области</span></button>
+   <span class="divider"></span>
+   <button class="icon" data-task="zoom" data-value="in" aria-label="Приблизить" title="Приблизить" data-symbol="plus"></button>
+   <button class="icon" data-task="zoom" data-value="out" aria-label="Отдалить" title="Отдалить" data-symbol="minus"></button>
+   <button class="icon" data-task="home" aria-label="Вместить модель" title="Вместить модель" data-symbol="center"></button>
+   <button class="icon" data-task="reset" aria-label="Сбросить всё" title="Сбросить всё" data-symbol="reset"></button>
+  </div>
+  <div id="present-bar" hidden><button data-task="spin" data-symbol="play" class="icon" aria-label="Автовращение" title="Автовращение"></button><button data-task="present" data-symbol="cross" class="icon" aria-label="Выйти из презентации" title="Выйти из презентации"></button></div>
+ </section>
+ <aside id="inspector" class="inspector" aria-label="Карточка и учебная навигация"></aside>
+</main>
+<footer class="dock" aria-label="Нижняя панель">
+ <button class="dock-choice" data-task="mobilePanel" data-value="rail"><i data-symbol="layers"></i><span>Системы</span></button>
+ <button class="dock-choice" data-task="mobilePanel" data-value="inspector"><i data-symbol="book"></i><span>Практикум</span></button>
+ <div class="dockcopy">Учебная модель · не для диагностики</div><a href="sources.html" class="sourceLink">Руководство и источники ↗</a>
+</footer>
+<div id="popup" hidden></div><div id="tip" hidden></div><div id="status" hidden role="status"></div>
+<noscript>Для интерактивного атласа включите JavaScript.</noscript>
+<script type="module" src="atlas.js"></script>
+</body></html>

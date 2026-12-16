@@ -1,0 +1,38 @@
+// Original compact atlas symbols, drawn on a 24-unit grid.
+const paths={
+ figure:'<circle cx="12" cy="4" r="2"/><path d="M4 9l8 1 8-1m-8 1v6m0 0-4 6m4-6 4 6"/>',
+ bone:'<path d="M8.5 16a3 3 0 1 1-4-4c1.4-.2 2.4.4 3.2.9l5.2-5.2a3.2 3.2 0 1 1 5.3-3.2 3.2 3.2 0 1 1 1.1 5.7c-1.2.2-2.3-.3-3.1-1l-5.4 5.4c.4.9.7 1.9.5 3A3 3 0 1 1 5.7 17"/>',
+ skull:'<path d="M7 18v3h10v-3l4-4V9a9 9 0 0 0-18 0v5zm0-6h2m6 0h2m-6 5 1-2 1 2m-3 2v2m4-2v2"/>',
+ brain:'<path d="M12 5c-4-6-11 1-8 4-5 4-2 11 3 11 1 3 5 2 5-1zm0 0c4-6 11 1 8 4 5 4 2 11-3 11-1 3-5 2-5-1M5 9q4-3 6 2m-9 3q4-2 6 2m11-7q-3-3-6 1m9 4q-4-2-6 2"/>',
+ muscle:'<path d="M18 4c-1 5 1 6-2 10-4 5-7 3-12 6l2-4c2-6 3-9 10-10zm-11 12 9-8m-5 9 7-8"/>',
+ heart:'<path d="M12 21 3 12C-2 5 6 2 12 8 17 2 26 5 21 12zM5 12h4l2-2 2 5 2-3h4"/>',
+ network:'<circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="m7 7 3 3m4 4 3 3M7 17l3-3m4-4 3-3"/>',
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9 9c1-4 8-2 5 1l-2 2v1m0 3h.01"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
+ reset:'<path d="M4 12a8 8 0 1 1 2 6M4 4v8h7"/>',
+ undo:'<path d="m8 5-5 6 5 5M3 11h13a5 5 0 0 1 0 10"/>',
+ redo:'<path d="m16 5 5 6-5 5m5-5H8a5 5 0 0 0 0 10"/>',
+ expand:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',
+ center:'<circle cx="12" cy="12" r="4"/><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5"/>',
+ cross:'<path d="M5 5l14 14M5 19 19 5"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+ search:'<circle cx="10" cy="10" r="5.5"/><path d="m14 14 6 6"/>',
+ next:'<path d="m9 5 7 7-7 7"/>',back:'<path d="m15 5-7 7 7 7"/>',down:'<path d="m6 9 6 6 6-6"/>',
+ eye:'<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/>',
+ hide:'<path d="M3 3l18 18M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/>',
+ layers:'<path d="m2 9 10-5 10 5-10 5zm0 4 10 5 10-5M2 17l10 5 10-5"/>',
+ menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+ book:'<path d="M12 5v16m0-16C8 3 5 3 2 5v15c3-2 6-2 10 1 4-3 7-3 10-1V5c-3-2-6-2-10 0z"/>',
+ orbit:'<circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-22 12 12)"/>',
+ tag:'<path d="M3 4h8l10 10-7 7L3 10zM7 8h.01"/>',
+ tool:'<path d="m4 20 2-7L18 2l4 4-12 11zm2-7 4 4"/><path d="m13 7 4 4"/>',
+ box:'<path d="m12 2 9 5v10l-9 5-9-5V7zm0 9 9-4m-9 4L3 7m9 4v11"/>',
+ settings:'<path d="M4 5h16M4 12h16M4 19h16"/><circle cx="9" cy="5" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="7" cy="19" r="2" fill="currentColor"/>',
+ check:'<path d="m5 12 4 4L19 6"/>',
+ play:'<path d="m8 5 12 7-12 7z"/>',
+ pause:'<path d="M9 5v14m6-14v14"/>',
+ off:'<circle cx="12" cy="12" r="8"/><path d="m6 18 12-12"/>',
+ mail:'<path d="M4 5h16v14H4zm0 1 8 7 8-7"/>'
+};
+export const draw=(name,size=20)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]||paths.info}</svg>`;
+
