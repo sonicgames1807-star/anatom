@@ -14,7 +14,7 @@ const shown=(m,s)=>(m.members||[m]).some(p=>anatomyVisible(p,s)>.001);
 const items=m=>m?.members||[m];
 const readLocal=(key,def=null)=>{try{return JSON.parse(localStorage.getItem(key))??def}catch{return def}};
 let index,view,s,undo=[],redo=[],active=null,railTab='systems',expandedLayer='',treeLayer='',treePart='',details=false,stepMore=60,mobilePanel='',popover='',spin=false,hoverTimer=0,lastLabel='',searchActive=-1;
-let markBefore=0,ready=false,zoomName='',labOrigin=null; 
+let markBefore=0,zoomName='',labOrigin=null; 
 const initialBook=readLocal('anatom.view');
 function initial(){
  return {profile:'atlas',show:{},opacity:{},hidden:new Set(),selected:new Set(),isolate:false,contextDim:false,emphasis:'',labels:true,light:'normal',clean:false,economy:false,lab:null,presentation:false};
@@ -229,7 +229,7 @@ const headings={
  signals:['Сосуды и нервы','Учебные сети и проводящие пути'],
  outline:['Контур тела','Схематично, без анатомии кожи']
 };
-function update(fetch=true){
+function update(){
  document.body.dataset.profile=s.profile;
  document.body.classList.toggle('present',s.presentation);
  document.body.classList.toggle('assembled',!(s.lab?.spread>0));
@@ -243,7 +243,7 @@ function update(fetch=true){
  $('kicker').innerHTML='<i></i>'+(s.lab?.spread>0?'УЧЕБНОЕ РАЗНЕСЕНИЕ':s.lab?.dig?'ИНСТРУМЕНТ СКРЫТИЯ':s.lab?'УЧЕБНЫЙ РАЗБОР':s.profile==='atlas'?'АТЛАС ЧЕЛОВЕКА · 01':'ОБЗОР СИСТЕМЫ');
  $('present-bar').hidden=!s.presentation;
  $('tags').setAttribute('aria-pressed',String(s.labels));$('areaName').textContent=zoomName||'Области';
- updatePanels();fillRail();fillInspector();historyButtons();view.sync(s,fetch);
+ updatePanels();fillRail();fillInspector();historyButtons();view.sync(s);
 }
 function closeMenu(){
  $('popup').hidden=true;
@@ -355,7 +355,6 @@ function command(button){
  case'save':try{localStorage.setItem('anatom.view',JSON.stringify(view.bookmark()));mention('Ракурс сохранён в этом браузере')}catch{mention('Браузер не сохраняет ракурс')}return;
  case'present':toggleFullscreen();return;
  case'spin':spin=!spin;view.spin(spin);button.innerHTML=draw(spin?'pause':'play');button.title=spin?'Пауза':'Автовращение';button.setAttribute('aria-label',button.title);return;
- case'retry':view.retry();return;
  }
  track();
  switch(t){
@@ -418,14 +417,14 @@ function listeners(){
   const n=+el.value/100;el.previousElementSibling.value=Math.round(n*100)+'%';
   if(k==='layer'){
    if(s.lab&&!profiles[s.profile][2].includes(el.dataset.value)&&n>0)s.lab=null;
-   s.show[el.dataset.value]=n;s.isolate=false;s.contextDim=false;view.sync(s,n>0);
+   s.show[el.dataset.value]=n;s.isolate=false;s.contextDim=false;view.sync(s);
   }
   if(k==='spread'&&s.lab){
-   s.lab.spread=n;document.body.classList.toggle('assembled',n===0);$('kicker').lastChild.textContent=n?'УЧЕБНОЕ РАЗНЕСЕНИЕ':'УЧЕБНЫЙ РАЗБОР';view.sync(s,false);
+   s.lab.spread=n;document.body.classList.toggle('assembled',n===0);$('kicker').lastChild.textContent=n?'УЧЕБНОЕ РАЗНЕСЕНИЕ':'УЧЕБНЫЙ РАЗБОР';view.sync(s);
   }
   if(k==='object'&&active){
    for(const p of items(active)){s.opacity[p.id]=n;if(n>0){s.hidden.delete(p.id);s.show[p.layer]||=1}}
-   view.sync(s,n>0);
+   view.sync(s);
   }
  });
  document.addEventListener('change',e=>{
@@ -510,18 +509,35 @@ function sceneFrame(f){
  labels.innerHTML=`<svg aria-hidden="true" width="${w}" height="${H}">${list.map(o=>`<path d="M${o.x},${o.y} L${o.x+o.side*23},${o.oy} H${o.ox}"/><circle cx="${o.x}" cy="${o.y}" r="3"/>`).join('')}</svg>
  ${list.map(o=>`<button style="top:${o.oy}px;${o.side<0?'right:'+(w-o.ox):'left:'+o.ox}px" data-task="object" data-value="${o.m.id}" title="${h(o.m.label)}">${h(o.m.title.split(' · ')[0])}</button>`).join('')}`;
 }
-function loadStatus(pending,errors){
- const el=$('load');
- if(errors){el.hidden=false;el.innerHTML=action('retry','','Не удалось загрузить пакет · Повторить','reset','minor');return}
- el.hidden=ready&&!pending;
- el.innerHTML=ready?'Загрузка детализации…':'<span class="loader-dot"></span>Загрузка геометрии…';
+const startup=$('startup'), startupMessage=$('startup-message'), startupProgress=$('startup-progress'), startupRetry=$('startup-retry');
+function reportStartup(n,total){
+ startupProgress.max=total;startupProgress.value=n;
+ startupMessage.textContent=n===total?'Подготавливаем 3D-сцену…':`Готово наборов: ${n} из ${total} · ${Math.floor(100*n/total)}%`;
+}
+function startupFailed(err,retry){
+ console.error(err);
+ startupMessage.textContent='Не удалось подготовить все 3D-модели. Проверьте подключение и повторите.';
+ startupRetry.hidden=false;
+ startupRetry.onclick=retry;
+ startupRetry.focus();
+}
+async function prepareAtlas(){
+ startupRetry.hidden=true;
+ startupMessage.textContent='Загружаем все 3D-модели…';
+ try{
+  await view.preload(reportStartup);
+  view.onFrame(sceneFrame);update();
+  // Wait for a rendered frame before giving the user the controls.
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ }catch(err){startupFailed(err,prepareAtlas);return}
+ $('atlas-shell').inert=false;
+ startup.hidden=true;
+ listeners();
 }
 async function enter(){
  for(const node of document.querySelectorAll('[data-symbol]'))node.innerHTML=draw(node.dataset.symbol,+node.dataset.size||19);
  index=await loadIndex();
  view=createObservatory($('studio'),index,{
-  progress:loadStatus,
-  ready(n,errors,pending){if(n>0)ready=true;loadStatus(pending,errors)},
   orbitStart(){if(Date.now()-markBefore>450)track();markBefore=Date.now()},
   orbitStop(){spin=false;document.querySelector('[data-task=spin]').innerHTML=draw('play')},
   empty(){},
@@ -533,10 +549,6 @@ async function enter(){
   contextLost(){mention('Связь с видеоустройством потеряна; при необходимости обновите страницу.')}
  });
  $('render-mode').textContent=view.software?'ПРОГРАММНЫЙ 3D':'WEBGL 2';
- view.onFrame(sceneFrame);listeners();update();
+ await prepareAtlas();
 }
-enter().catch(err=>{
- console.error(err);$('load').hidden=false;$('load').innerHTML='<div class="fatal"><strong>Атлас не загрузился</strong><p>'+h(err.message)+'</p><button type="button" id="again">Повторить</button></div>';
- $('again').onclick=()=>location.reload();
-});
-
+enter().catch(err=>startupFailed(err,()=>location.reload()));

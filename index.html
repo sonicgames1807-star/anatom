@@ -4,6 +4,18 @@
 <title>Анатом · Пространственный 3D-атлас</title>
 <link rel="icon" href="assets/anatom.svg" type="image/svg+xml"><link rel="stylesheet" href="interface.css">
 </head><body>
+<section id="startup" aria-labelledby="startup-title">
+ <div class="startup-card">
+  <img src="assets/anatom.svg" width="48" height="48" alt="">
+  <p class="eyebrow">АНАТОМ · ПРОСТРАНСТВЕННЫЙ АТЛАС</p>
+  <h1 id="startup-title">Подготовка атласа</h1>
+  <p class="startup-note">Все модели и крупные планы загружаются сейчас, чтобы потом переключаться между разделами без ожидания скачивания.</p>
+  <progress id="startup-progress" aria-label="Готовность всех 3D-моделей"></progress>
+  <p id="startup-message" role="status">Загружаем каталог анатомии…</p>
+  <button id="startup-retry" type="button" class="minor" hidden>Повторить загрузку</button>
+ </div>
+</section>
+<div id="atlas-shell" inert>
 <header class="masthead">
  <button class="wordmark" data-task="reset" aria-label="Анатом: исходный вид" title="Исходный вид"><img src="assets/anatom.svg" width="38" height="38" alt=""><span>АНАТОМ<small>ПРОСТРАНСТВЕННЫЙ АТЛАС</small></span></button>
  <div class="searchwrap" id="searchbox"><i data-symbol="search"></i><input type="search" id="query" placeholder="Кость, орган, система…" aria-label="Поиск анатомической структуры" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="results" autocomplete="off"><kbd> / </kbd><div id="results" hidden></div></div>
@@ -23,7 +35,6 @@
    <button class="icon" data-task="tags" id="tags" title="Подписи на модели" aria-label="Подписи на модели" aria-pressed="true" data-symbol="tag"></button>
    <button class="icon" data-task="present" id="present" title="Во весь вид" aria-label="Режим презентации" data-symbol="expand"></button>
   </div>
-  <div id="load" role="status"><span class="loader-dot"></span>Подготовка модели…</div>
   <div class="hud" id="hud"><div class="bearing"><i data-symbol="orbit"></i><span id="bearing">СЛЕВА / СПЕРЕДИ</span></div><span id="render-mode"></span></div>
   <div class="camera-ui">
    <button data-task="cameraMenu" aria-label="Ракурс камеры" title="Ракурс камеры"><i data-symbol="box"></i><span id="cameraName">Спереди слева</span><i data-symbol="down" data-size="14"></i></button>
@@ -44,6 +55,7 @@
  <div class="dockcopy">Учебная модель · не для диагностики</div><a href="sources.html" class="sourceLink">Руководство и источники ↗</a>
 </footer>
 <div id="popup" hidden></div><div id="tip" hidden></div><div id="status" hidden role="status"></div>
-<noscript>Для интерактивного атласа включите JavaScript.</noscript>
+</div>
+<noscript><style>#startup{display:none}</style>Для интерактивного атласа включите JavaScript.</noscript>
 <script type="module" src="atlas.js"></script>
 </body></html>

@@ -3,7 +3,7 @@ import {shade} from './index-model.js';
 
 export async function unzip(key,items,low){
  const name=key+(low?'-lite':'');
- const r=await fetch('data/'+name+'.bin');
+ const r=await fetch('data/'+name+'.bin',{signal:AbortSignal.timeout(120000)});
  if(!r.ok)throw new Error(name+': HTTP '+r.status);
  const compressed=new Uint8Array(await r.arrayBuffer());
  let raw;
@@ -48,71 +48,54 @@ export async function unzip(key,items,low){
 }
 
 export class SurfaceStore {
- constructor(index,world,done,status){
-  this.index=index;this.world=world;this.done=done;this.status=status;
-  this.pending=new Map();this.complete=new Set();this.issues=new Map();this.detailEpoch=0;this.timer=0;this.fineState=new Map();this.focusEpoch=0;
+ constructor(index,world){
+  this.index=index;this.world=world;this.complete=new Set();this.fineList=null;
  }
- async ensure(key,low){
-  const k=key+':'+low, {pending,complete,issues}=this;
-  if(complete.has(k))return true;
-  if(pending.has(k))return pending.get(k);
-  const items=this.index.packs.get(key);
-  const work=unzip(key,items,low).then(geos=>{
-   for(let i=0;i<items.length;i++){
-    const m=items[i];const geo=geos[i];
-    if(!m.mesh){
-     m.tint=new THREE.Color(shade(m));
-     const material=new THREE.MeshStandardMaterial({
-      color:m.tint,side:THREE.DoubleSide,roughness:m.layer==='bone'?.69:.62,metalness:.015
-     });
-     material.forceSinglePass=true;
-     m.mesh=new THREE.Mesh(geo,material);
-     m.mesh.userData.entity=m;m.mesh.name=m.id;
-     this.world.add(m.mesh);
-    }
-    if(low)m.quickGeo=geo;else m.fullGeo=geo;
+ async preload(progress){
+  if(!this.fineList){
+   const r=await fetch('data/fine.json',{signal:AbortSignal.timeout(30000)});
+   if(!r.ok)throw Error('Список крупных планов: HTTP '+r.status);
+   this.fineList=await r.json();
+  }
+  const standard=[...this.index.packs];
+  const jobs=[
+   ...standard.map(([key,items])=>({key,items,low:true,tier:'quick'})),
+   ...standard.map(([key,items])=>({key,items,low:false,tier:'full'})),
+   ...Object.entries(this.fineList).map(([key,rows])=>({key,items:rows.map(([id,high])=>({id,high})),low:false,tier:'fine'}))
+  ];
+  const todo=jobs.filter(job=>!this.complete.has(job.key+':'+job.tier));
+  const errors=[];
+  let cursor=0;
+  progress(this.complete.size,jobs.length);
+  await Promise.all(Array.from({length:Math.min(3,todo.length)},async()=>{
+   for(let job;(job=todo[cursor++]);){
+    try{
+     await this.prepare(job);
+     this.complete.add(job.key+':'+job.tier);
+     progress(this.complete.size,jobs.length);
+    }catch(error){errors.push(error)}
    }
-   complete.add(k);issues.delete(k);return true;
-  }).catch(err=>{issues.set(k,err.message);return false}).finally(()=>{
-   pending.delete(k);this.status(pending.size,issues.size);this.done();
-  });
-  pending.set(k,work);this.status(pending.size,issues.size);
-  return work;
+  }));
+  if(errors.length)throw Error(errors.map(e=>e.message).join('; '));
+  for(const m of this.index.items){
+   if(!m.quickGeo||!m.fullGeo)throw Error('Не удалось подготовить геометрию');
+   if(m.mesh)continue;
+   m.tint=new THREE.Color(shade(m));
+   const material=new THREE.MeshStandardMaterial({
+    color:m.tint,side:THREE.DoubleSide,roughness:m.layer==='bone'?.69:.62,metalness:.015
+   });
+   material.forceSinglePass=true;
+   m.mesh=new THREE.Mesh(m.quickGeo,material);
+   m.mesh.visible=false;
+   m.mesh.userData.entity=m;m.mesh.name=m.id;
+   this.world.add(m.mesh);
+  }
  }
- load(keys,quick){
-  const epoch=++this.detailEpoch;
-  clearTimeout(this.timer);
-  const bases=[...keys];
-  Promise.all(bases.map(k=>this.ensure(k,true))).then(()=>{
-   if(quick||epoch!==this.detailEpoch)return;
-   this.timer=setTimeout(async()=>{
-    for(const key of bases){if(epoch!==this.detailEpoch)break;if(this.complete.has(key+':true'))await this.ensure(key,false)}
-   },260);
-  });
+ async prepare({key,items,low,tier}){
+  const geos=await unzip(key,items,low);
+  for(let i=0;i<items.length;i++){
+   const m=tier==='fine'?this.index.map.get(items[i].id):items[i];
+   if(m)m[tier+'Geo']=geos[i];else geos[i].dispose();
+  }
  }
- async focusDetail(entries,economy){
-  const epoch=++this.focusEpoch;if(economy||!entries.length)return;
-  try{
-   if(!this.fineList)this.fineList=fetch('data/fine.json').then(r=>r.ok?r.json():{});
-   const registry=await this.fineList;if(epoch!==this.focusEpoch)return;
-   const ids=new Set(entries.map(m=>m.id));
-   const desired=Object.entries(registry).filter(([,rows])=>rows.some(([id])=>ids.has(id)));
-   for(const [key,rows] of desired){
-    if(epoch!==this.focusEpoch)return;
-    if(!this.fineState.has(key)){
-     const promise=unzip(key,rows.map(([id,high])=>({id,high})),false).then(geo=>{
-      for(let i=0;i<rows.length;i++){
-       const record=this.index.map.get(rows[i][0]);
-       if(record)record.fineGeo=geo[i];else geo[i].dispose();
-      }
-      this.done();
-     }).catch(()=>{this.fineState.delete(key)});
-     this.fineState.set(key,promise);
-    }
-    await this.fineState.get(key);
-   }
-  }catch{/* Optional tier never blocks the standard mesh. */}
- }
- retry(){for(const key of this.issues.keys()){const [pack,flag]=key.split(':');this.ensure(pack,flag==='true')}}
 }
-

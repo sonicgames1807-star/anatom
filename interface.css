@@ -300,3 +300,14 @@ html,body,#workspace{overflow:clip}
 @supports not (overflow:clip){#workspace{overflow:hidden}}
 @media(max-width:550px){.dock-choice{min-height:43px}.searchwrap{min-height:39px}}
 #render-mode.fine{color:var(--gold)}
+
+/* One startup gate, including the close-up geometry. */
+#atlas-shell{display:contents}
+#startup:not([hidden]){position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 25%,#243835 0,#10181b 63%);overflow:auto}
+.startup-card{width:min(100%,490px);padding:clamp(23px,5vw,46px);border:1px solid #3b5752;background:#151f21;border-radius:24px;color:#eaf3ee;box-shadow:0 24px 80px #04080880}
+.startup-card .eyebrow{color:#86d8c1;margin:20px 0 10px}
+.startup-card h1{font-size:clamp(27px,6vw,39px);line-height:1.06;margin:0}
+.startup-note{color:#b5c7c3;line-height:1.55;margin:14px 0 24px}
+#startup-progress{display:block;width:100%;height:10px;accent-color:#62cfaf}
+#startup-message{margin:13px 0 0;font-size:14px;color:#b5c7c3;line-height:1.4}
+#startup-retry:not([hidden]){margin-top:14px;padding:8px 13px;border:1px solid #53867a;border-radius:8px;background:#233934;color:#eaf3ee;cursor:pointer}

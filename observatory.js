@@ -51,7 +51,7 @@ export function createObservatory(stage,index,events) {
   const l=new THREE.DirectionalLight(color,pwr);scene.add(l,l.target);return [l,basis,pwr];
  });
  const base=ground(scene),objects=[],ray=new THREE.Raycaster();
- const store=new SurfaceStore(index,scene,()=>{assign(false);events.ready(objects.length || index.items.filter(m=>m.mesh&&anatomyVisible(m,state)>.001).length,store.issues.size,store.pending.size)},events.progress);
+ const store=new SurfaceStore(index,scene);
  let state,watchFrame=null,zoomFrame=frontBox,angularKey='diagonal',cameraTween=null,frame=0,lastClock=0,adjusting=false,interaction=false,orbiting=false,hover=null,currentSpread=0,w=1,h=1,touching=new Set(),hoverTimer=0,settle=0,down=null;
  const marks=new Map();
  let frameListener=()=>{};
@@ -110,12 +110,10 @@ export function createObservatory(stage,index,events) {
   }
   m.edge.visible=true;
  }
- function assign(fetch=true){
+ function assign(){
   if(!state)return;
-  const packs=new Set();
   for(const m of index.items){
    const goal=anatomyVisible(m,state);
-   if(goal>.0001)packs.add(m.pack);
    if(!m.mesh)continue;
    if(!marks.has(m.id))marks.set(m.id,{now:0,target:goal});
    else marks.get(m.id).target=goal;
@@ -128,7 +126,6 @@ export function createObservatory(stage,index,events) {
    m.mesh.userData.active=selected;
    if(selected&&goal>.6)outline(m);else if(m.edge)m.edge.visible=false;
   }
-  if(fetch)store.load(packs,state.economy);
   ensure();
  }
  function activeEntries(){
@@ -209,7 +206,7 @@ export function createObservatory(stage,index,events) {
   const hits=ray.intersectObjects(objects.filter(m=>m.material.opacity>.16&&anatomyVisible(m.userData.entity,state)>0),false);
   return (hits.find(r=>r.object.material.opacity>.45)||hits[0])?.object.userData.entity;
  }
- function feedback(m,e){if(hover!==m){hover=m;assign(false)}events.hover(m,e);canvas.dataset.hover=m?'true':'false'}
+ function feedback(m,e){if(hover!==m){hover=m;assign()}events.hover(m,e);canvas.dataset.hover=m?'true':'false'}
  canvas.addEventListener('pointerdown',e=>{
   watchFrame=null;touching.add(e.pointerId);down=touching.size===1&&e.button===0?[e.clientX,e.clientY]:null;
   feedback(null,e);clearTimeout(hoverTimer);
@@ -232,15 +229,14 @@ export function createObservatory(stage,index,events) {
  canvas.addEventListener('webglcontextrestored',ensure);
  return {
   software:projector.lowPower,
-  sync(next,fetch=true){state=next;assign(fetch)},onFrame(fn){frameListener=fn},
+  sync(next){state=next;assign()},onFrame(fn){frameListener=fn},
   whole(key='diagonal'){fit(frontBox,key,1.108)},
   area(key){const [,c,d]=areas[key];fit([...c.map((x,i)=>x-(i===2?d*.25:d*.5)),...c.map((x,i)=>x+(i===2?d*.25:d*.5))],key==='back'?'back':null,1.11)},
   study(entries,key,smooth=true){
    const box=frameBox(entries,state.lab);
    fit(box,key,entries.length>120?1.14:1.24,smooth);
-   if((box[4]-box[1])<1250)store.focusDetail(entries,state.economy);
   },
-  focus(m){const records=m.members||[m];fit(frameBox(records,state.lab),null,1.26);store.focusDetail(records,state.economy)},
+  focus(m){const records=m.members||[m];fit(frameBox(records,state.lab),null,1.26)},
   view(key){
    const dir=direction(key);angularKey=key;
    if(watchFrame){fit(watchFrame.box,key,watchFrame.scale);return}
@@ -255,7 +251,7 @@ export function createObservatory(stage,index,events) {
   zoom(factor){watchFrame=null;const a=camera.position.clone().sub(controller.target);a.setLength(THREE.MathUtils.clamp(a.length()*factor,controller.minDistance,controller.maxDistance));place(controller.target.clone(),a,200)},
   bookmark(){return {position:camera.position.toArray(),target:controller.target.toArray(),box:zoomFrame,key:angularKey}},
   go(book){if(!book)return;watchFrame=null;zoomFrame=book.box||frontBox;angularKey=book.key||'diagonal';const t=V(...book.target);place(t,V(...book.position).sub(t),395)},
-  spin(v){orbiting=v;ensure()},retry:()=>store.retry(),activeEntries
+  spin(v){orbiting=v;ensure()},preload:progress=>store.preload(progress),activeEntries
  };
 }
 
